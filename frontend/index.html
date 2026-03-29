@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PostPilot — AI Social Media Content Engine</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #faf9f7;
+      --bg-card: #ffffff;
+      --bg-input: #f5f4f1;
+      --text: #1a1a1a;
+      --text-secondary: #6b6560;
+      --text-dim: #9e9891;
+      --border: #e8e6e1;
+      --border-focus: #1a1a1a;
+      --accent: #e8590c;
+      --twitter: #1d9bf0;
+      --linkedin: #0a66c2;
+      --instagram: #e1306c;
+      --reddit: #ff4500;
+      --threads: #000000;
+      --font-display: 'Instrument Serif', serif;
+      --font-body: 'DM Sans', sans-serif;
+      --font-mono: 'IBM Plex Mono', monospace;
+      --radius: 10px;
+      --shadow: 0 1px 3px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.03);
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: var(--font-body); background: var(--bg); color: var(--text); min-height: 100vh; -webkit-font-smoothing: antialiased; }
+    .container { max-width: 720px; margin: 0 auto; padding: 0 20px; }
+
+    .header { padding: 56px 0 40px; text-align: center; position: relative; }
+    .header::after { content: ''; position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: 40px; height: 2px; background: var(--accent); }
+    .logo { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .logo-icon { width: 36px; height: 36px; border-radius: 8px; background: var(--text); display: flex; align-items: center; justify-content: center; color: white; font-size: 18px; }
+    .logo h1 { font-family: var(--font-display); font-size: 36px; font-weight: 400; letter-spacing: -0.5px; }
+    .tagline { color: var(--text-dim); font-family: var(--font-mono); font-size: 13px; letter-spacing: 0.3px; }
+
+    .field { margin-bottom: 20px; }
+    .field label { display: block; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--text-secondary); margin-bottom: 8px; }
+    .field label span.optional { font-weight: 400; color: var(--text-dim); text-transform: none; letter-spacing: 0; font-size: 11px; margin-left: 6px; }
+    textarea, select { width: 100%; padding: 14px 16px; background: var(--bg-card); border: 1.5px solid var(--border); border-radius: var(--radius); font-family: var(--font-body); font-size: 15px; color: var(--text); transition: border-color 0.2s; outline: none; }
+    textarea:focus, select:focus { border-color: var(--border-focus); }
+    textarea { resize: vertical; line-height: 1.6; }
+    textarea::placeholder { color: var(--text-dim); }
+
+    .platforms { display: flex; gap: 10px; flex-wrap: wrap; }
+    .platform-btn { display: flex; align-items: center; gap: 7px; padding: 10px 16px; background: var(--bg-card); border: 1.5px solid var(--border); border-radius: 100px; font-family: var(--font-body); font-size: 14px; font-weight: 500; color: var(--text-secondary); cursor: pointer; transition: all 0.2s; user-select: none; }
+    .platform-btn:hover { border-color: var(--text-dim); }
+    .platform-btn.selected { color: white; border-color: transparent; }
+    .platform-btn.selected[data-platform="twitter"] { background: var(--twitter); }
+    .platform-btn.selected[data-platform="linkedin"] { background: var(--linkedin); }
+    .platform-btn.selected[data-platform="instagram"] { background: var(--instagram); }
+    .platform-btn.selected[data-platform="reddit"] { background: var(--reddit); }
+    .platform-btn.selected[data-platform="threads"] { background: var(--threads); }
+    .platform-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: 0.5; }
+    .platform-btn.selected .platform-dot { background: white; opacity: 0.8; }
+
+    .tone-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tone-btn { padding: 8px 16px; background: var(--bg-card); border: 1.5px solid var(--border); border-radius: 100px; font-family: var(--font-body); font-size: 13px; font-weight: 500; color: var(--text-secondary); cursor: pointer; transition: all 0.2s; }
+    .tone-btn:hover { border-color: var(--text-dim); }
+    .tone-btn.selected { background: var(--text); color: white; border-color: var(--text); }
+
+    .generate-btn { width: 100%; margin-top: 8px; padding: 16px 24px; background: var(--text); border: none; border-radius: var(--radius); color: white; font-family: var(--font-body); font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.2s; letter-spacing: 0.3px; }
+    .generate-btn:hover { opacity: 0.88; transform: translateY(-1px); }
+    .generate-btn:active { transform: translateY(0); }
+    .generate-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+    .results { margin-top: 48px; padding-bottom: 80px; }
+    .results-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .results-header h2 { font-family: var(--font-display); font-size: 28px; font-weight: 400; }
+    .topic-summary { font-size: 14px; color: var(--text-dim); margin-bottom: 28px; font-family: var(--font-mono); }
+
+    .post-card { background: var(--bg-card); border: 1.5px solid var(--border); border-radius: 14px; padding: 28px; margin-bottom: 20px; box-shadow: var(--shadow); animation: fadeUp 0.4s ease both; }
+    .post-card:nth-child(1) { animation-delay: 0.05s; }
+    .post-card:nth-child(2) { animation-delay: 0.12s; }
+    .post-card:nth-child(3) { animation-delay: 0.19s; }
+    .post-card:nth-child(4) { animation-delay: 0.26s; }
+    .post-card:nth-child(5) { animation-delay: 0.33s; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+    .post-platform { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 16px; padding: 5px 12px; border-radius: 100px; color: white; }
+    .post-platform[data-p="twitter"] { background: var(--twitter); }
+    .post-platform[data-p="linkedin"] { background: var(--linkedin); }
+    .post-platform[data-p="instagram"] { background: var(--instagram); }
+    .post-platform[data-p="reddit"] { background: var(--reddit); }
+    .post-platform[data-p="threads"] { background: var(--threads); }
+
+    .post-content { font-size: 15px; line-height: 1.7; white-space: pre-wrap; color: var(--text); margin-bottom: 16px; padding: 16px; background: var(--bg-input); border-radius: 8px; }
+    .post-meta { display: flex; justify-content: space-between; align-items: center; }
+    .char-count { font-family: var(--font-mono); font-size: 12px; color: var(--text-dim); }
+    .post-tip { font-size: 13px; color: var(--text-secondary); font-style: italic; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+
+    .copy-btn { padding: 7px 16px; background: var(--bg-input); border: 1.5px solid var(--border); border-radius: 100px; font-family: var(--font-mono); font-size: 12px; font-weight: 500; color: var(--text-secondary); cursor: pointer; transition: all 0.2s; }
+    .copy-btn:hover { background: var(--text); color: white; border-color: var(--text); }
+    .copy-btn.copied { background: #16a34a; color: white; border-color: #16a34a; }
+
+    .error { color: var(--accent); font-family: var(--font-mono); font-size: 13px; margin-top: 8px; }
+    .reset-btn { padding: 9px 20px; background: transparent; border: 1.5px solid var(--border); border-radius: 100px; font-family: var(--font-mono); font-size: 13px; color: var(--text-dim); cursor: pointer; transition: all 0.2s; }
+    .reset-btn:hover { border-color: var(--text); color: var(--text); }
+
+    .loading-dots::after { content: ''; animation: dots 1.5s steps(4, end) infinite; }
+    @keyframes dots { 0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; } }
+
+    @media (max-width: 600px) {
+      .platforms { gap: 8px; }
+      .platform-btn { font-size: 13px; padding: 8px 14px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="logo">
+        <div class="logo-icon">▲</div>
+        <h1>PostPilot</h1>
+      </div>
+      <p class="tagline">one topic → every platform → ready to post</p>
+    </div>
+
+    <div id="app">
+      <div class="input-section" id="inputSection">
+        <div class="field">
+          <label>What do you want to post about?</label>
+          <textarea id="topicInput" style="height: 140px;" placeholder="Paste a topic, article URL, or your raw thoughts here..."></textarea>
+        </div>
+
+        <div class="field">
+          <label>Your thoughts & instructions <span class="optional">— optional</span></label>
+          <textarea id="contextInput" style="height: 80px;" placeholder="e.g. 'Present this from a student's perspective' or 'Focus on the supply chain angle' or 'Add my hot take: India should build its own engines'"></textarea>
+        </div>
+
+        <div class="field">
+          <label>Platforms</label>
+          <div class="platforms" id="platformSelector">
+            <button class="platform-btn" data-platform="twitter" onclick="togglePlatform(this)"><span class="platform-dot"></span>Twitter / X</button>
+            <button class="platform-btn" data-platform="linkedin" onclick="togglePlatform(this)"><span class="platform-dot"></span>LinkedIn</button>
+            <button class="platform-btn" data-platform="instagram" onclick="togglePlatform(this)"><span class="platform-dot"></span>Instagram</button>
+            <button class="platform-btn" data-platform="reddit" onclick="togglePlatform(this)"><span class="platform-dot"></span>Reddit</button>
+            <button class="platform-btn" data-platform="threads" onclick="togglePlatform(this)"><span class="platform-dot"></span>Threads</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Tone</label>
+          <div class="tone-row" id="toneSelector">
+            <button class="tone-btn selected" data-tone="informative" onclick="selectTone(this)">Informative</button>
+            <button class="tone-btn" data-tone="professional" onclick="selectTone(this)">Professional</button>
+            <button class="tone-btn" data-tone="casual" onclick="selectTone(this)">Casual</button>
+            <button class="tone-btn" data-tone="humorous" onclick="selectTone(this)">Humorous</button>
+            <button class="tone-btn" data-tone="inspirational" onclick="selectTone(this)">Inspirational</button>
+            <button class="tone-btn" data-tone="controversial" onclick="selectTone(this)">Controversial</button>
+          </div>
+        </div>
+
+        <div id="errorMsg" class="error" style="display:none;"></div>
+        <button class="generate-btn" id="generateBtn" onclick="generate()">Generate Posts</button>
+      </div>
+
+      <div class="results" id="results" style="display:none;">
+        <div class="results-header">
+          <h2>Your Posts</h2>
+          <button class="reset-btn" onclick="reset()">← New Topic</button>
+        </div>
+        <p class="topic-summary" id="topicSummary"></p>
+        <div id="postsContainer"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = "http://localhost:8000/api";
+    let selectedPlatforms = new Set();
+    let selectedTone = "informative";
+
+    function togglePlatform(btn) {
+      const p = btn.dataset.platform;
+      if (selectedPlatforms.has(p)) { selectedPlatforms.delete(p); btn.classList.remove("selected"); }
+      else { selectedPlatforms.add(p); btn.classList.add("selected"); }
+    }
+
+    function selectTone(btn) {
+      document.querySelectorAll(".tone-btn").forEach(b => b.classList.remove("selected"));
+      btn.classList.add("selected");
+      selectedTone = btn.dataset.tone;
+    }
+
+    function showError(msg) {
+      const el = document.getElementById("errorMsg");
+      el.textContent = msg;
+      el.style.display = "block";
+      setTimeout(() => el.style.display = "none", 5000);
+    }
+
+    async function generate() {
+      const topic = document.getElementById("topicInput").value.trim();
+      const context = document.getElementById("contextInput").value.trim() || null;
+
+      if (!topic) return showError("Enter a topic or paste a URL first.");
+      if (selectedPlatforms.size === 0) return showError("Select at least one platform.");
+
+      const btn = document.getElementById("generateBtn");
+      btn.disabled = true;
+      btn.innerHTML = 'Generating<span class="loading-dots"></span>';
+
+      try {
+        const response = await fetch(`${API_URL}/generate`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            topic,
+            platforms: Array.from(selectedPlatforms),
+            tone: selectedTone,
+            context,
+          }),
+        });
+
+        if (!response.ok) {
+          const err = await response.json();
+          throw new Error(err.detail || "Something went wrong");
+        }
+
+        const data = await response.json();
+        renderResults(data);
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Generate Posts";
+      }
+    }
+
+    function renderResults(data) {
+      document.getElementById("inputSection").style.display = "none";
+      document.getElementById("results").style.display = "block";
+      document.getElementById("topicSummary").textContent = data.topic_summary;
+
+      const container = document.getElementById("postsContainer");
+      container.innerHTML = "";
+
+      data.posts.forEach((post, idx) => {
+        const card = document.createElement("div");
+        card.className = "post-card";
+        card.innerHTML = `
+          <div class="post-platform" data-p="${post.platform}">${getPlatformLabel(post.platform)}</div>
+          <div class="post-content">${escapeHtml(post.content)}</div>
+          <div class="post-meta">
+            <span class="char-count">${post.character_count} characters</span>
+            <button class="copy-btn" onclick="copyPost(this, ${idx})">Copy</button>
+          </div>
+          ${post.tips ? `<p class="post-tip">💡 ${escapeHtml(post.tips)}</p>` : ""}
+        `;
+        container.appendChild(card);
+      });
+      window._posts = data.posts;
+    }
+
+    function getPlatformLabel(p) {
+      return { twitter: "Twitter / X", linkedin: "LinkedIn", instagram: "Instagram", reddit: "Reddit", threads: "Threads" }[p] || p;
+    }
+
+    function escapeHtml(str) { const d = document.createElement("div"); d.textContent = str; return d.innerHTML; }
+
+    function copyPost(btn, idx) {
+      navigator.clipboard.writeText(window._posts[idx].content).then(() => {
+        btn.textContent = "Copied!"; btn.classList.add("copied");
+        setTimeout(() => { btn.textContent = "Copy"; btn.classList.remove("copied"); }, 2000);
+      });
+    }
+
+    function reset() {
+      document.getElementById("inputSection").style.display = "block";
+      document.getElementById("results").style.display = "none";
+    }
+  </script>
+</body>
+</html>
